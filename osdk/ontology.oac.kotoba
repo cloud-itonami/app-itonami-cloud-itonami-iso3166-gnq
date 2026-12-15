@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-gnq
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.gnqmarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-gnq")
+  (:iri-base "https://itonami.cloud/ns/gnq-market-entry-compliance#")
+
+  (class :gnq-market-entry-compliance/RegistrationDossier
+    (:extends [:kotoba/Resource])
+    (:implements [:gnq-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :gnq-market-entry-compliance/entityId)
+    (:required [:gnq-market-entry-compliance/entityId :gnq-market-entry-compliance/legalForm :gnq-market-entry-compliance/paidInCapitalXaf :gnq-market-entry-compliance/submittedAt :gnq-market-entry-compliance/registryReference :gnq-market-entry-compliance/isComplete])
+    (:invariant "The paid-in capital in XAF for any SARL registration dossier must be >= 1,000,000 XAF as documented by World Bank Doing Business 2020; this")
+    (:meaning "governor-check"))
+
+  (class :gnq-market-entry-compliance/GovernorCheck
+    (:extends [:kotoba/Resource])
+    (:implements [:gnq-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :gnq-market-entry-compliance/entityId)
+    (:required [:gnq-market-entry-compliance/entityId :gnq-market-entry-compliance/checkName :gnq-market-entry-compliance/priority :gnq-market-entry-compliance/isHardViolation :gnq-market-entry-compliance/passedAt :gnq-market-entry-compliance/specBasisCitation])
+    (:invariant "Every governor check must carry a non-empty spec-basis citation referencing the applicable legal instrument (OHADA AUSCGIE, CEMAC, or domest")
+    (:meaning "governor-check"))
+
+  (class :gnq-market-entry-compliance/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:gnq-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :gnq-market-entry-compliance/entityId)
+    (:required [:gnq-market-entry-compliance/entityId :gnq-market-entry-compliance/phase :gnq-market-entry-compliance/decision :gnq-market-entry-compliance/recordedAt :gnq-market-entry-compliance/dagCborHash])
+    (:invariant "A registration dossier cannot proceed past the govern phase unless the evidence checklist is marked complete (isComplete = true).")
+    (:meaning "governor-check"))
+
+  (class :gnq-market-entry-compliance/CultureCatalogEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:gnq-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :gnq-market-entry-compliance/entityId)
+    (:required [:gnq-market-entry-compliance/entityId :gnq-market-entry-compliance/category :gnq-market-entry-compliance/nameLocal :gnq-market-entry-compliance/nameRomaji :gnq-market-entry-compliance/isProtected :gnq-market-entry-compliance/catalogedAt])
+    (:invariant "Audit ledger entries are append-only; once recorded, entries cannot be modified or deleted, ensuring tamper-evident compliance history.")
+    (:meaning "audit-integrity"))
+
+  (class :gnq-market-entry-compliance/StatuteProvision
+    (:extends [:kotoba/Resource])
+    (:implements [:gnq-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :gnq-market-entry-compliance/entityId)
+    (:required [:gnq-market-entry-compliance/entityId :gnq-market-entry-compliance/articleNumber :gnq-market-entry-compliance/sourceInstrument :gnq-market-entry-compliance/effectiveFrom :gnq-market-entry-compliance/isDirectlyApplicable])
+    (:invariant "Market-entry phases must follow the defined StateGraph order: intake → advise → govern → decide → (commit | hold | request-approval → commit")
+    (:meaning "state-graph"))
+
+  (class :gnq-market-entry-compliance/MarketEntryPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:gnq-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :gnq-market-entry-compliance/entityId)
+    (:required [:gnq-market-entry-compliance/entityId :gnq-market-entry-compliance/phaseName :gnq-market-entry-compliance/enteredAt :gnq-market-entry-compliance/exitedAt :gnq-market-entry-compliance/isActive])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A phase in the MarketEntry-LLM Advisor StateGraph pipeline (intake, advise, govern, decide, commit, hold)."))
+
+  (relation :gnq-market-entry-compliance/governorCheckForDossier
+    (:from :gnq-market-entry-compliance/GovernorCheck)
+    (:to :gnq-market-entry-compliance/RegistrationDossier)
+    (:foreign-key :gnq-market-entry-compliance/entityId))
+
+  (relation :gnq-market-entry-compliance/auditEntryForPhase
+    (:from :gnq-market-entry-compliance/AuditLedgerEntry)
+    (:to :gnq-market-entry-compliance/MarketEntryPhase)
+    (:foreign-key :gnq-market-entry-compliance/entityId))
+
+  (relation :gnq-market-entry-compliance/statuteBasisForGovernorCheck
+    (:from :gnq-market-entry-compliance/GovernorCheck)
+    (:to :gnq-market-entry-compliance/StatuteProvision)
+    (:foreign-key :gnq-market-entry-compliance/entityId))
+
+  (relation :gnq-market-entry-compliance/cultureEntryForCountry
+    (:from :gnq-market-entry-compliance/CultureCatalogEntry)
+    (:to :gnq-market-entry-compliance/RegistrationDossier)
+    (:foreign-key :gnq-market-entry-compliance/entityId))
+
+  (relation :gnq-market-entry-compliance/phaseTransitionRecord
+    (:from :gnq-market-entry-compliance/MarketEntryPhase)
+    (:to :gnq-market-entry-compliance/AuditLedgerEntry)
+    (:foreign-key :gnq-market-entry-compliance/entityId))
+
+  (action :gnq-market-entry-compliance/validate-paid-in-capital-floor
+    (:target :gnq-market-entry-compliance/RegistrationDossier)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Executes the flagship governor check: validates that the SARL paid-in capital meets the XAF 1,000,000 minimum floor documented by World Bank Doing Business 2020."))
+
+  (action :gnq-market-entry-compliance/record-audit-ledger-entry
+    (:target :gnq-market-entry-compliance/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends a new entry to the append-only audit ledger, capturing the current StateGraph phase transition and decision outcome."))
+
+  (action :gnq-market-entry-compliance/catalog-culture-entry
+    (:target :gnq-market-entry-compliance/CultureCatalogEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Adds a new country-level regional-culture catalog entry (dish, beverage, craft, festival, or heritage site) for Equatorial Guinea."))
+
+  (action :gnq-market-entry-compliance/register-statute-provision
+    (:target :gnq-market-entry-compliance/StatuteProvision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Registers a new legal provision from OHADA AUSCGIE or other applicable statute into the statute catalog."))
+
+  (action :gnq-market-entry-compliance/advance-market-entry-phase
+    (:target :gnq-market-entry-compliance/MarketEntryPhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transitions the StateGraph to the next phase (intake → advise → govern → decide → commit/hold)."))
+
+)
