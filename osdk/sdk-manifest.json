@@ -1,9 +1,9 @@
 {
   "ontologyRid": "ri.ontology.main.ontology.cloud-itonami-app-itonami-cloud-itonami-iso3166--v1",
   "ontologyApiName": "cloudItonamiAppItonamiCloudItonamiIso3166Gnq",
-  "ontologySha256": "9c8e0ba0c0ff78cb362dcd54564a4eb95e567bddb8ca4da2ad51266b1767891e",
-  "ontologyMetadataSha256": "181f73a3b0a1a651aecc849c864b913bcbf0b767ddee570571502e1b8782fed7",
-  "sdkTreeSha256": "16d3c348fc22bbc888c45a22d00ad9e971173e5d01d314f36b6e13b4d6db2141",
+  "ontologySha256": "ae73c71db305508923f11f2aa0fb284efafba4c6afca289d4bba5c125594d851",
+  "ontologyMetadataSha256": "bda6526518e8cd01a933f12454c3e99ec2f694ba61b8927150c2cd818f646d9e",
+  "sdkTreeSha256": "ba8e73235412087e9cc9e7dffec7645b58bead7e3ccdcaba516e2b2492e9a1f4",
   "fileCount": 19,
   "files": [
     {
@@ -48,7 +48,7 @@
     },
     {
       "path": "sdk/ontology/interfaces/DomainGovernedArtifact.ts",
-      "sha256": "baf4e433d4c8c5d3f2a308442814122f4c46a4ea0d28ebf8fb725e56d96fed4b"
+      "sha256": "d3b1cc83d8e5969ce7b55e12d97657318114cca8a8d3235b980dd9603bf35564"
     },
     {
       "path": "sdk/ontology/objects.ts",
